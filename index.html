@@ -169,12 +169,16 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <span class="tag">Java 25</span><span class="tag">Spring Boot 4</span><span class="tag">Spring Cloud Gateway (WebFlux)</span><span class="tag">Spring Cloud Stream</span><span class="tag">Postgres + Flyway</span><span class="tag">React 19 + Vite 8</span><span class="tag">Firebase Auth</span><span class="tag">Render free tier</span><span class="tag">OpenTelemetry + Grafana Cloud</span>
   </div>
   <div class="callout">
+    <strong>What changed in December</strong>
+    <p><b>Spring Boot 4.2 and Spring Cloud 2026.0</b> in all twelve backends. <b>Job match scores</b>: the job-search skill now sends a score and the missing skills with each job, and the board shows them. <b>Events carry a currency</b>, so alerts print $ or ₹ correctly. <b>Swagger is off in production</b> unless it is switched on.</p>
+  </div>
+  <div class="callout">
     <strong>What changed on 27 November</strong>
     <p><b>Five new community services</b>: Lend &amp; Borrow, Local Services (verified reviews), Events &amp; Meetups, Lost &amp; Found (automatic matching) and Housing &amp; Roommates, each with its own schema, 4 to 8 topics, US/India regions and a section in the web app. <b>Food and rides are retired</b>: their services, topics, routes and pages are gone, and old links land on the home page.</p>
   </div>
   <div class="callout">
     <strong>What changed on 21 November</strong>
-    <p><b>Observability is live</b> in all nine services (section 06). <b>Testcontainers 1.21.4</b> in the eight services that test against real Postgres, so integration tests run again on Docker 29. <b>The web UI refresh</b> (saryom-web PR #44) added an SVG icon set and v2 design tokens with a colour per section, the same colours this map uses. saryom-db gained an optional local Grafana stack.</p>
+    <p><b>Observability is live</b> in every service (section 06). <b>The web UI refresh</b> (saryom-web PR #44) added an SVG icon set and v2 design tokens with a colour per section, the same colours this map uses. saryom-db gained an optional local Grafana stack.</p>
   </div>
 </header>
 
@@ -356,7 +360,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <div class="two">
     <div class="card">
       <h3>CI on every repo</h3>
-      <p>GitHub Actions runs on pushes and pull requests to <code>main</code>. Backends run <code>mvn -B verify</code> on Temurin 25 (H2 for fast tests, Testcontainers 1.21.4 where real Postgres matters), then build the Docker image and prove the start-up cache loads (a test also checks the OTLP exporters are on the classpath) inside <code>--memory=512m --cpus=0.1</code>, the same box Render gives you. The web app runs lint, Vitest and a strict TypeScript build.</p>
+      <p>GitHub Actions runs on pushes and pull requests to <code>main</code>. Backends run <code>mvn -B verify</code> on Temurin 25 (H2 for fast tests, Testcontainers where real Postgres matters), then build the Docker image and prove the start-up cache loads (a test also checks the OTLP exporters are on the classpath) inside <code>--memory=512m --cpus=0.1</code>, the same box Render gives you. The web app runs lint, Vitest and a strict TypeScript build.</p>
     </div>
     <div class="card">
       <h3>Deploys</h3>
@@ -434,14 +438,13 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <h2>Worth a look</h2>
   </div>
   <ol class="notes">
-    <li><strong>Deploy blueprints have drifted from the live settings.</strong> A few <code>render.yaml</code> files still carry local-development settings that the Render dashboard overrides in production. Aligning the files with what actually runs is on the to-do list.</li>
-    <li><strong>Events can be lost.</strong> Publishing happens after the database write, and if the broker is unreachable the event is logged and dropped (the code says so honestly). For notifications that's acceptable. For <code>listing.sold</code>, a lost event means offers stay open on a sold item. A transactional outbox (write the event to a table in the same transaction, relay it afterwards) is the standard fix. The new <code>SaryomErrorLogSpike</code> alert will at least tell you when sends start failing.</li>
+    <li><strong>Blueprints are documentation, not automation.</strong> Each <code>render.yaml</code> describes the live settings, but no Blueprint is attached in Render, so a change in the file has to be repeated in the dashboard.</li>
+    <li><strong>Some events can still be lost.</strong> listing-service writes its events to a transactional outbox, so a sale or a price drop survives a broker outage. The other services publish straight after the database write, and if the broker is unreachable the event is logged and dropped. For notifications that is acceptable; chat and user are the next candidates for an outbox.</li>
     <li><strong>Twelve services on 750 free hours.</strong> Render's free tier gives 750 instance hours a month across the workspace. Twelve sleepy services fit only because most sleep most of the time. A busy month would need a paid instance or fewer, merged services.</li>
-    <li><strong>Mock fallback can hide an outage.</strong> The web app quietly switches to seeded demo data when a request hits a network error. That's great for demos, but a visitor during a real outage may see fake listings with no hint that something is wrong.</li>
   </ol>
 </section>
 
-<footer>Built from the Saryom repositories, last updated 27 November 2026 after adding the five community services and retiring food and rides: READMEs, <code>application.yml</code> bindings, <code>render.yaml</code> blueprints, CI workflows and <code>asyncapi.yaml</code>.</footer>
+<footer>Built from the Saryom repositories, last updated 21 December 2026: READMEs, <code>application.yml</code> bindings, <code>render.yaml</code> blueprints, CI workflows and <code>asyncapi.yaml</code>.</footer>
 </div>
 
 <script>
@@ -464,9 +467,9 @@ const DETAIL = {
     does: ["Eight sections of equal standing on the home page: Buy & Sell, Lend & Borrow, Local Services, Meetups, Lost & Found, Housing, Jobs and AI Skills, behind one sign-in. Feeds follow the viewer's region (US or India), with $ or ₹ per post.",
       "One typed API module per service (listings, chats, lending, providers, meetups, lostFound, housing, jobs, media, notifications…), all going through a single fetch wrapper that adds the bearer token and parses RFC 7807 errors.",
       "Chat uses @stomp/stompjs against wss://…/ws through the gateway.",
-      "Mock fallback: with no backend configured, or on a network error, every call is served from an in-memory store seeded with listings, a user and a chat.", "UI refresh (PR #44): an SVG icon set replaces emoji icons, and v2 tokens add a colour per section, status colours, shadows and spacing scales. Teal stays the only call-to-action colour."],
+      "Mock mode: with no backend configured, the marketplace and chat are served from an in-memory store and a banner says so. A build that has a backend never falls back to it.", "UI refresh (PR #44): an SVG icon set replaces emoji icons, and v2 tokens add a colour per section, status colours, shadows and spacing scales. Teal stays the only call-to-action colour."],
     kv: [["Talks to", "api-gateway, Firebase Auth, Cloudinary"], ["Tests", "Vitest + Testing Library"]],
-    idea: "withFallback(real, mock) on every API method means the whole UI works with zero backends running. It made front-end work possible before the services existed." },
+    idea: "withFallback(real, mock) on the marketplace and chat API methods means those screens work with zero backends running. It made front-end work possible before the services existed." },
   gateway: { title: "api-gateway", meta: "Port 8080 · Spring Cloud Gateway · WebFlux (reactive) · no database",
     does: ["The only public entry point. Routes /api/users, listings, chats, media, notifications, lending, providers, meetups, lost-found, housing, jobs and /ws to the right service without rewriting paths.",
       "A GlobalFilter at order -100 removes any client-sent X-User-Id, verifies the Firebase token, then sets X-User-Id itself.",
@@ -730,7 +733,7 @@ const CARDS = [
   { n: "Schema per service, one database", w: "saryom-db · Neon", g: "Real data isolation (each role can only touch its own schema) for the price of one free database.", c: "Services share CPU and connections, so one slow query slows everyone. That is why every pool is capped at three." },
   { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 40 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is asleep.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
   { n: "A contract repo, not a shared library", w: "saryom-kafka/asyncapi.yaml", g: "No shared JAR to version and publish; each repo builds and deploys by itself.", c: "Each service has its own copy of the event records, so drift is caught by tests and review, not by the compiler." },
-  { n: "Publish after commit, without an outbox", w: "StreamBridgeEventPublisher", g: "Simple and easy to read. A failed send is logged, and the user's action still succeeds.", c: "If the broker is down at that moment the event is gone. A transactional outbox trades a table and a relay for guaranteed delivery." },
+  { n: "Publish after commit, without an outbox", w: "StreamBridgeEventPublisher (all publishers except listing-service)", g: "Simple and easy to read. A failed send is logged, and the user's action still succeeds.", c: "If the broker is down at that moment the event is gone. A transactional outbox trades a table and a relay for guaranteed delivery." },
   { n: "Idempotent consumers", w: "processed_event in notification-service", g: "Brokers deliver at least once. Recording eventId makes a redelivery harmless, so nobody gets two pushes.", c: "One extra write per event, and a table that grows until you prune it." },
   { n: "Broker as a configuration choice", w: "profiles kafka / rabbit", g: "Kafka-compatible Redpanda on a laptop, free RabbitMQ in production, same code.", c: "You can only use what both share. Kafka's replay and per-key ordering aren't relied on, which is why chat-service handles out-of-order events itself." },
   { n: "Uploads that skip the backend", w: "media-service + Cloudinary", g: "Image bytes never touch a 512 MB JVM, and you get a CDN for free.", c: "Two client steps, and an upload can be orphaned if the browser never reports back." },
