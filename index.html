@@ -279,12 +279,12 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <div class="sec-head">
     <span class="eyebrow">02 · Event flow</span>
     <h2>Who announces what, and who listens</h2>
-    <p>Nine services publish, four consume. Notification-service listens to almost everything because nearly every event means someone should get a push or an email. Pick a service to see only the topics it touches.</p>
+    <p>Nine services publish, five consume. Notification-service listens to almost everything because nearly every event means someone should get a push or an email. Pick a service to see only the topics it touches.</p>
   </div>
   <div class="filters" id="filters" role="group" aria-label="Filter topics by service"></div>
   <div class="tablewrap">
     <table id="evtable">
-      <thead><tr><th>Topic</th><th class="c">notification</th><th class="c">user</th><th class="c">chat</th><th class="c">meetup</th><th>What the listener does</th></tr></thead>
+      <thead><tr><th>Topic</th><th class="c">notification</th><th class="c">user</th><th class="c">chat</th><th class="c">meetup</th><th class="c">lending</th><th>What the listener does</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
@@ -456,7 +456,7 @@ const SVC = [
   { id: "chat", name: "chat", port: 8083, schema: "chat", role: "saryom_chat", col: "market", pub: 4, sub: 3 },
   { id: "media", name: "media", port: 8084, schema: "media", role: "saryom_media", col: "market", pub: 0, sub: 0 },
   { id: "notification", name: "notification", port: 8085, schema: "notifications", role: "saryom_notifications", col: "platform", pub: 0, sub: 42 },
-  { id: "lending", name: "lending", port: 8089, schema: "lending", role: "saryom_lending", col: "lend", pub: 8, sub: 0 },
+  { id: "lending", name: "lending", port: 8089, schema: "lending", role: "saryom_lending", col: "lend", pub: 8, sub: 1 },
   { id: "provider", name: "provider", port: 8090, schema: "providers", role: "saryom_providers", col: "services", pub: 6, sub: 0 },
   { id: "meetup", name: "meetup", port: 8091, schema: "meetups", role: "saryom_meetups", col: "meetups", pub: 5, sub: 1 },
   { id: "lostfound", name: "lostfound", port: 8092, schema: "lostfound", role: "saryom_lostfound", col: "lostfound", pub: 5, sub: 0 },
@@ -517,8 +517,9 @@ const DETAIL = {
     does: ["Lend & Borrow: lend a ladder, a drill or a tent for whole days, free or for a small daily fee, with an optional deposit.",
       "Loans are date ranges on a real calendar. Approving one locks the item row and declines every clashing request, so the same weekend can't be promised twice.",
       "A borrower can offer one of their own things in return, and a lender can say what they'd like to borrow back: an optional swap inside the same request.",
-      "A scheduled sweep publishes lending.due_soon and lending.overdue; a 'need' board lets people ask for something nobody has listed yet."],
-    kv: [["Publishes", "8 topics"], ["Regions", "US / IN, currency from region"]],
+      "A scheduled sweep publishes lending.due_soon and lending.overdue; a 'need' board lets people ask for something nobody has listed yet.",
+      "An item or a request can be for one building only. Anyone else gets a 404, and it never shows in the feed. Who lives where is a local copy, kept up to date by community.members_changed."],
+    kv: [["Publishes", "8 topics"], ["Consumes", "community.members_changed"], ["Regions", "US / IN, currency from region"]],
     idea: "Locking the item row only while approving keeps reads fast and still makes double booking impossible. The calendar check and the decline-the-rest step happen in one transaction." },
   provider: { title: "provider-service", meta: "Port 8090 · schema providers · Spring MVC + JPA + Flyway",
     does: ["Local Services: tutors, cleaners, handymen, dog walkers and home cooks, with weekly hours and bookable slots.",
@@ -679,15 +680,15 @@ const EVENTS = [
   { p: "community", t: "community.join_approved", c: ["notification"], w: "Tell the new member" },
   { p: "community", t: "community.notice_posted", c: ["notification"], w: "Important notice, to every other member" },
   { p: "community", t: "community.problem_fixed", c: ["notification"], w: "Tell everyone who had the problem" },
-  { p: "community", t: "community.members_changed", c: ["meetup"], w: "Know who can see that building's events" },
+  { p: "community", t: "community.members_changed", c: ["meetup", "lending"], w: "Know who can see that building's events and lending" },
 ];
 const tbody = document.querySelector("#evtable tbody");
 const GROUPS = { user: "user-service sends", listing: "listing-service sends", chat: "chat-service sends", lending: "lending-service sends", provider: "provider-service sends", meetup: "meetup-service sends", lostfound: "lostfound-service sends", housing: "housing-service sends", community: "community-service sends" };
 let last = null;
 EVENTS.forEach(e => {
-  if (e.p !== last) { const tr = document.createElement("tr"); tr.className = "grp"; tr.dataset.p = e.p; tr.innerHTML = `<td colspan="6">${GROUPS[e.p]}</td>`; tbody.append(tr); last = e.p; }
+  if (e.p !== last) { const tr = document.createElement("tr"); tr.className = "grp"; tr.dataset.p = e.p; tr.innerHTML = `<td colspan="7">${GROUPS[e.p]}</td>`; tbody.append(tr); last = e.p; }
   const tr = document.createElement("tr"); tr.dataset.p = e.p; tr.dataset.c = e.c.join(" ");
-  tr.innerHTML = `<td class="topic">${e.t}</td>` + ["notification", "user", "chat", "meetup"].map(c => `<td class="c">${e.c.includes(c) ? '<span class="dot" aria-label="consumes"></span>' : ""}</td>`).join("") + `<td class="why">${e.w}</td>`;
+  tr.innerHTML = `<td class="topic">${e.t}</td>` + ["notification", "user", "chat", "meetup", "lending"].map(c => `<td class="c">${e.c.includes(c) ? '<span class="dot" aria-label="consumes"></span>' : ""}</td>`).join("") + `<td class="why">${e.w}</td>`;
   tbody.append(tr);
 });
 const filters = document.getElementById("filters");
