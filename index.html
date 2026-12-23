@@ -247,7 +247,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <g class="node" data-id="broker" tabindex="0" role="button" aria-label="Event broker">
           <rect class="box" x="18" y="520" width="1620" height="48" rx="10"/>
           <text class="t-title" x="828" y="542" text-anchor="middle" style="font-size:14px">Event broker · CloudAMQP RabbitMQ in production · Redpanda (Kafka API) on your laptop</text>
-          <text class="t-sub" x="828" y="559" text-anchor="middle">43 topics, contract in saryom-kafka/asyncapi.yaml · see section 02</text>
+          <text class="t-sub" x="828" y="559" text-anchor="middle">44 topics, contract in saryom-kafka/asyncapi.yaml · see section 02</text>
         </g>
         <g id="evlines"></g>
 
@@ -455,13 +455,13 @@ const SVC = [
   { id: "listing", name: "listing", port: 8082, schema: "listings", role: "saryom_listings", col: "market", pub: 6, sub: 0 },
   { id: "chat", name: "chat", port: 8083, schema: "chat", role: "saryom_chat", col: "market", pub: 4, sub: 3 },
   { id: "media", name: "media", port: 8084, schema: "media", role: "saryom_media", col: "market", pub: 0, sub: 0 },
-  { id: "notification", name: "notification", port: 8085, schema: "notifications", role: "saryom_notifications", col: "platform", pub: 0, sub: 41 },
+  { id: "notification", name: "notification", port: 8085, schema: "notifications", role: "saryom_notifications", col: "platform", pub: 0, sub: 42 },
   { id: "lending", name: "lending", port: 8089, schema: "lending", role: "saryom_lending", col: "lend", pub: 8, sub: 0 },
   { id: "provider", name: "provider", port: 8090, schema: "providers", role: "saryom_providers", col: "services", pub: 6, sub: 0 },
   { id: "meetup", name: "meetup", port: 8091, schema: "meetups", role: "saryom_meetups", col: "meetups", pub: 5, sub: 0 },
   { id: "lostfound", name: "lostfound", port: 8092, schema: "lostfound", role: "saryom_lostfound", col: "lostfound", pub: 5, sub: 0 },
   { id: "housing", name: "housing", port: 8093, schema: "housing", role: "saryom_housing", col: "housing", pub: 4, sub: 0 },
-  { id: "community", name: "community", port: 8094, schema: "communities", role: "saryom_communities", col: "communities", pub: 3, sub: 0 },
+  { id: "community", name: "community", port: 8094, schema: "communities", role: "saryom_communities", col: "communities", pub: 4, sub: 0 },
   { id: "job", name: "job", port: 8088, schema: "jobs", role: "RLS on", col: "jobs", pub: 0, sub: 0 },
 ];
 
@@ -506,7 +506,7 @@ const DETAIL = {
       "Computes the SHA-1 signature itself instead of pulling in the Cloudinary SDK."],
     kv: [["Not done yet", "Deleting the actual Cloudinary file (needs the Admin API)"]],
     idea: "The backend never touches image bytes. On a 512 MB instance, streaming photos through the JVM would be the fastest way to run out of memory." },
-  notification: { title: "notification-service", meta: "Port 8085 · schema notifications · consumes 41 topics",
+  notification: { title: "notification-service", meta: "Port 8085 · schema notifications · consumes 42 topics",
     does: ["One consumer group listening to nearly every topic, mapping each event to a push (FCM) or an email (Brevo).",
       "Idempotent: processed_event, keyed by eventId, makes redelivered events no-ops.",
       "Every attempt, including a failed one, writes a notification_log row. A failing channel never blocks the others or rejects the message.",
@@ -545,10 +545,10 @@ const DETAIL = {
     kv: [["Publishes", "4 topics"], ["Built for", "students and young professionals, US and India"]],
     idea: "Describing the household and the seeker with the same fields makes compatibility a simple comparison, and shows people why they match instead of a black-box score." },
   community: { title: "community-service", meta: "Port 8094 · schema communities · Spring MVC + JPA + Flyway",
-    does: ["A private notice board for one apartment building or society: notices, comments, members and admins.",
+    does: ["A private notice board for one apartment building or society: notices, problems, polls, useful numbers, comments, members and admins.",
       "Neighbours join from an invite link or a QR poster. The link opens before sign-in; an admin approves every request.",
       "Flat and unit numbers are shown to that community's admins only, never travel in events, and are deleted when someone leaves."],
-    kv: [["Publishes", "3 topics"], ["Growth", "counts invite opens, joins through a neighbour's link and members active this week"]],
+    kv: [["Publishes", "4 topics"], ["Growth", "counts invite opens, joins through a neighbour's link and members active this week"]],
     idea: "A leaked invite link lets nobody in, because the link only allows asking. That is what makes it safe to print on a poster in the lift." },
   job: { title: "job-service", meta: "Port 8088 · Supabase Postgres, schema jobs · the only service on the prod profile",
     does: ["Each person's private job-application tracker, plus a recruiter directory everyone shares.",
@@ -558,7 +558,7 @@ const DETAIL = {
     kv: [["Keep-alive", "Daily GitHub Action so Supabase doesn't pause"]],
     idea: "Security enforced by the database survives bugs in the service. The trade-off is that RLS filters rows, not columns, so hiding recruiter phone numbers from anonymous visitors still has to happen in the API." },
   broker: { title: "Event broker", meta: "CloudAMQP RabbitMQ in production · Redpanda (Kafka API) locally",
-    does: ["Carries 43 topics. The contract is saryom-kafka/asyncapi.yaml; each service keeps its own copy of the event records.",
+    does: ["Carries 44 topics. The contract is saryom-kafka/asyncapi.yaml; each service keeps its own copy of the event records.",
       "Every event has a producer-generated eventId and occurredAt, which is what makes idempotency and out-of-order handling possible.",
       "saryom-kafka also has plain-Java producer and consumer demos that show what Spring Cloud Stream does under the hood."],
     kv: [["Switching", "Spring profile kafka or rabbit; no code change"]],
@@ -677,6 +677,7 @@ const EVENTS = [
   { p: "community", t: "community.join_requested", c: ["notification"], w: "Tell the admins" },
   { p: "community", t: "community.join_approved", c: ["notification"], w: "Tell the new member" },
   { p: "community", t: "community.notice_posted", c: ["notification"], w: "Important notice, to every other member" },
+  { p: "community", t: "community.problem_fixed", c: ["notification"], w: "Tell everyone who had the problem" },
 ];
 const tbody = document.querySelector("#evtable tbody");
 const GROUPS = { user: "user-service sends", listing: "listing-service sends", chat: "chat-service sends", lending: "lending-service sends", provider: "provider-service sends", meetup: "meetup-service sends", lostfound: "lostfound-service sends", housing: "housing-service sends", community: "community-service sends" };
@@ -743,7 +744,7 @@ msgs.forEach(([a, b, y, label, kind]) => {
 const CARDS = [
   { n: "One front door", w: "api-gateway → every service", g: "Token checks and CORS live in one place. Services trust X-User-Id because the gateway always strips the client's copy first, and they still re-check the token.", c: "An extra network hop on every call. On Render it can mean two cold starts in a row: the gateway wakes, then the service." },
   { n: "Schema per service, one database", w: "saryom-db · Neon", g: "Real data isolation (each role can only touch its own schema) for the price of one free database.", c: "Services share CPU and connections, so one slow query slows everyone. That is why every pool is capped at three." },
-  { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 43 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is asleep.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
+  { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 44 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is asleep.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
   { n: "A contract repo, not a shared library", w: "saryom-kafka/asyncapi.yaml", g: "No shared JAR to version and publish; each repo builds and deploys by itself.", c: "Each service has its own copy of the event records, so drift is caught by tests and review, not by the compiler." },
   { n: "Publish after commit, without an outbox", w: "StreamBridgeEventPublisher (all publishers except listing-service)", g: "Simple and easy to read. A failed send is logged, and the user's action still succeeds.", c: "If the broker is down at that moment the event is gone. A transactional outbox trades a table and a relay for guaranteed delivery." },
   { n: "Idempotent consumers", w: "processed_event in notification-service", g: "Brokers deliver at least once. Recording eventId makes a redelivery harmless, so nobody gets two pushes.", c: "One extra write per event, and a table that grows until you prune it." },

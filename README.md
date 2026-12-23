@@ -9,7 +9,7 @@ This repo holds the architecture notebook for Saryom: a React app in front of an
 The page is one self-contained `index.html` (no build step). It covers:
 
 1. The system map (click any box for details)
-2. Event flow: who publishes and who listens on the 43 topics
+2. Event flow: who publishes and who listens on the 44 topics
 3. One request traced end to end (a buyer making an offer)
 4. Design patterns and their trade-offs
 5. Hosting on free tiers and CI/CD
