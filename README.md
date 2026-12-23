@@ -2,14 +2,14 @@
 
 **Your neighbourhood, in one place.** Buy and sell, lend and borrow, find a local tutor or cleaner, join a meetup, find something you lost, find a room, or keep track of your job search, with people near you.
 
-This repo holds the architecture notebook for Saryom: a React app in front of an API gateway and eleven Spring Boot services that talk to each other through events, all running on free tiers.
+This repo holds the architecture notebook for Saryom: a React app in front of an API gateway and twelve Spring Boot services that talk to each other through events, all running on free tiers.
 
 **Read it here:** https://yaswanth8.github.io/saryom-architecture/
 
 The page is one self-contained `index.html` (no build step). It covers:
 
 1. The system map (click any box for details)
-2. Event flow: who publishes and who listens on the 40 topics
+2. Event flow: who publishes and who listens on the 43 topics
 3. One request traced end to end (a buyer making an offer)
 4. Design patterns and their trade-offs
 5. Hosting on free tiers and CI/CD
