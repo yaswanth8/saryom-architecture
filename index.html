@@ -279,12 +279,12 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <div class="sec-head">
     <span class="eyebrow">02 · Event flow</span>
     <h2>Who announces what, and who listens</h2>
-    <p>Nine services publish, five consume. Notification-service listens to almost everything because nearly every event means someone should get a push or an email. Pick a service to see only the topics it touches.</p>
+    <p>Nine services publish, six consume. Notification-service listens to almost everything because nearly every event means someone should get a push or an email. Pick a service to see only the topics it touches.</p>
   </div>
   <div class="filters" id="filters" role="group" aria-label="Filter topics by service"></div>
   <div class="tablewrap">
     <table id="evtable">
-      <thead><tr><th>Topic</th><th class="c">notification</th><th class="c">user</th><th class="c">chat</th><th class="c">meetup</th><th class="c">lending</th><th>What the listener does</th></tr></thead>
+      <thead><tr><th>Topic</th><th class="c">notification</th><th class="c">user</th><th class="c">chat</th><th class="c">meetup</th><th class="c">lending</th><th class="c">listing</th><th>What the listener does</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
@@ -452,7 +452,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
 <script>
 const SVC = [
   { id: "user", name: "user", port: 8081, schema: "users", role: "saryom_users", col: "platform", pub: 2, sub: 5 },
-  { id: "listing", name: "listing", port: 8082, schema: "listings", role: "saryom_listings", col: "market", pub: 6, sub: 0 },
+  { id: "listing", name: "listing", port: 8082, schema: "listings", role: "saryom_listings", col: "market", pub: 6, sub: 1 },
   { id: "chat", name: "chat", port: 8083, schema: "chat", role: "saryom_chat", col: "market", pub: 4, sub: 3 },
   { id: "media", name: "media", port: 8084, schema: "media", role: "saryom_media", col: "market", pub: 0, sub: 0 },
   { id: "notification", name: "notification", port: 8085, schema: "notifications", role: "saryom_notifications", col: "platform", pub: 0, sub: 42 },
@@ -491,8 +491,9 @@ const DETAIL = {
   listing: { title: "listing-service", meta: "Port 8082 · schema listings · Spring MVC + JPA + Flyway",
     does: ["The marketplace core: create, edit, mark sold, relist, soft delete, save, saved searches.",
       "Search by text, category and price, and by distance: a Haversine expression in plain SQL, no PostGIS.",
-      "Saved flags for a page of results come from one batch query, so there is no N+1."],
-    kv: [["Rules", "FREE category forces price 0; others need price > 0; only the seller may change a listing"]],
+      "Saved flags for a page of results come from one batch query, so there is no N+1.",
+      "A listing can be for one building only. Anyone else gets a 404, it is in no public list, and followers and saved searches are not told. Who lives where is a local copy, kept up to date by community.members_changed."],
+    kv: [["Consumes", "community.members_changed"], ["Rules", "FREE category forces price 0; others need price > 0; only the seller may change a listing"]],
     idea: "Geo search with plain double columns and a Haversine formula in SQL keeps it portable to H2 for tests and to any Postgres host. PostGIS would be faster at scale, but Saryom does not need it yet." },
   chat: { title: "chat-service", meta: "Port 8083 · schema chat · MVC + JPA + STOMP WebSocket",
     does: ["Buyer-to-seller threads, messages and offer negotiation (offer, counter, accept, decline).",
@@ -680,15 +681,15 @@ const EVENTS = [
   { p: "community", t: "community.join_approved", c: ["notification"], w: "Tell the new member" },
   { p: "community", t: "community.notice_posted", c: ["notification"], w: "Important notice, to every other member" },
   { p: "community", t: "community.problem_fixed", c: ["notification"], w: "Tell everyone who had the problem" },
-  { p: "community", t: "community.members_changed", c: ["meetup", "lending"], w: "Know who can see that building's events and lending" },
+  { p: "community", t: "community.members_changed", c: ["meetup", "lending", "listing"], w: "Know who can see what that building posts" },
 ];
 const tbody = document.querySelector("#evtable tbody");
 const GROUPS = { user: "user-service sends", listing: "listing-service sends", chat: "chat-service sends", lending: "lending-service sends", provider: "provider-service sends", meetup: "meetup-service sends", lostfound: "lostfound-service sends", housing: "housing-service sends", community: "community-service sends" };
 let last = null;
 EVENTS.forEach(e => {
-  if (e.p !== last) { const tr = document.createElement("tr"); tr.className = "grp"; tr.dataset.p = e.p; tr.innerHTML = `<td colspan="7">${GROUPS[e.p]}</td>`; tbody.append(tr); last = e.p; }
+  if (e.p !== last) { const tr = document.createElement("tr"); tr.className = "grp"; tr.dataset.p = e.p; tr.innerHTML = `<td colspan="8">${GROUPS[e.p]}</td>`; tbody.append(tr); last = e.p; }
   const tr = document.createElement("tr"); tr.dataset.p = e.p; tr.dataset.c = e.c.join(" ");
-  tr.innerHTML = `<td class="topic">${e.t}</td>` + ["notification", "user", "chat", "meetup", "lending"].map(c => `<td class="c">${e.c.includes(c) ? '<span class="dot" aria-label="consumes"></span>' : ""}</td>`).join("") + `<td class="why">${e.w}</td>`;
+  tr.innerHTML = `<td class="topic">${e.t}</td>` + ["notification", "user", "chat", "meetup", "lending", "listing"].map(c => `<td class="c">${e.c.includes(c) ? '<span class="dot" aria-label="consumes"></span>' : ""}</td>`).join("") + `<td class="why">${e.w}</td>`;
   tbody.append(tr);
 });
 const filters = document.getElementById("filters");
