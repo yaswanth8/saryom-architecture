@@ -191,7 +191,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   </div>
   <figure>
     <div class="scroller">
-      <svg viewBox="0 0 1656 640" role="img" aria-label="Browser talks to the API gateway, which routes to twelve services. Eleven services keep their data in schemas of one Neon Postgres database, job-service uses Supabase. Ten services publish or consume events on the broker. Sign-in goes to Firebase and photo uploads go straight to Cloudinary.">
+      <svg viewBox="0 0 1656 640" role="img" aria-label="Browser talks to the API gateway, which routes to twelve services. Eleven services keep their data in schemas of one Postgres database on the same server, job-service uses Supabase. Ten services publish or consume events on the broker. Sign-in goes to Firebase and photo uploads go straight to Cloudinary.">
         <defs>
           <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" opacity="0.65"/></marker>
           <marker id="ahe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--indigo)"/></marker>
@@ -238,7 +238,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
 
         <!-- data -->
         <rect class="box-sunk" x="18" y="392" width="1484" height="104" rx="12"/>
-        <text class="t-title" x="34" y="414" style="font-size:13px">Neon Postgres · one database, one schema and one login role per service</text>
+        <text class="t-title" x="34" y="414" style="font-size:13px">Postgres on the Oracle server · one database, one schema per service</text>
         <rect class="box-sunk" x="1514" y="392" width="124" height="104" rx="12"/>
         <text class="t-title" x="1576" y="414" text-anchor="middle" style="font-size:13px">Supabase</text>
         <g id="cells"></g>
@@ -348,13 +348,13 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <table class="host">
       <thead><tr><th>Piece</th><th>Runs on</th><th>Free-tier limit, and how the code answers it</th></tr></thead>
       <tbody>
-        <tr><td>13 backends</td><td>One Oracle Cloud Always Free server (Arm, 1 CPU, 10 GB), Docker Compose</td><td>Always awake, so there are no cold starts. Caddy handles HTTPS for <code>api.saryom.com</code>, and only its two ports are open. Together the backends use about 4.5 GB. The older Render copies stay asleep as a fallback.</td></tr>
+        <tr><td>13 backends</td><td>One Oracle Cloud Always Free server (Arm, 1 CPU, 10 GB), Docker Compose</td><td>Always awake, so there are no cold starts. Caddy handles HTTPS for <code>api.saryom.com</code>, and only its two ports are open. Together the backends use about 4.5 GB. The older Render copies are asleep and hold data from before the database moved off Neon, so they are no longer a fallback.</td></tr>
         <tr><td>saryom-web</td><td>Render static site</td><td>Hashed assets cached for a year, <code>index.html</code> never cached so a deploy can't leave the page pointing at deleted CSS. Firebase's auth helper is rewritten onto the same domain so Safari can finish sign-in.</td></tr>
-        <tr><td>11 schemas</td><td>Neon Postgres 18, us-east-2</td><td>Connection limits on a shared database, so each service caps Hikari at 3 connections.</td></tr>
+        <tr><td>11 schemas</td><td>Postgres 18, on the same server</td><td>One small database for eleven services, so each caps Hikari at 3 connections. It is backed up every night: the backup is restored into a scratch database first, then copied to Oracle Object Storage, which keeps 7 days and a copy a month for a year.</td></tr>
         <tr><td>jobs schema</td><td>Supabase Postgres</td><td>Pauses after about a week of no activity. A GitHub Action in job-service reads one public endpoint every day at 11:17 UTC to keep it awake.</td></tr>
         <tr><td>Event broker</td><td>RabbitMQ, on the same server</td><td>Free hosted Kafka is rare, so production uses RabbitMQ through the same Spring Cloud Stream code; only the profile changes.</td></tr>
         <tr><td>Monitoring</td><td>Grafana Cloud free (Mimir, Tempo, Loki)</td><td>10k metric series, 50 GB logs and 50 GB traces a month, 14 days' retention. Fixed latency buckets keep Saryom near 2k series, and telemetry is pushed, so no monitoring port is open.</td></tr>
-        <tr><td>Uptime check</td><td>GitHub Actions, saryom-api-gateway</td><td>Daily at 11:20 UTC (5:20 AM Central): every backend through <code>api.saryom.com</code>, the website and four public API routes. Only daily, because the API calls wake the Neon database, which has a monthly allowance.</td></tr>
+        <tr><td>Uptime check</td><td>GitHub Actions, saryom-api-gateway</td><td>Daily at 11:20 UTC (5:20 AM Central): every backend through <code>api.saryom.com</code>, the website and four public API routes. It also fails when the last database backup is more than 36 hours old.</td></tr>
         <tr><td>Sign-in, photos, email, push</td><td>Firebase Auth, Cloudinary, Brevo, FCM</td><td>Each channel is optional: with no credentials, the service logs instead of failing to start.</td></tr>
       </tbody>
     </table>
@@ -442,7 +442,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <ol class="notes">
     <li><strong>A failed deploy is quiet.</strong> When a merged version does not build or start, the server keeps the version before it and writes <code>FAILED</code> to its log. Nothing sends an email about it yet.</li>
     <li><strong>Some events can still be lost.</strong> listing-service writes its events to a transactional outbox, so a sale or a price drop survives a broker outage. The other services publish straight after the database write, and if the broker is unreachable the event is logged and dropped. For notifications that is acceptable; chat and user are the next candidates for an outbox.</li>
-    <li><strong>One server runs everything.</strong> If the Oracle server stops, all thirteen backends stop with it. The way back is two settings on the website that point it at the Render copies again. The free allowance is fully used, so there is no room for a second server.</li>
+    <li><strong>One server runs everything.</strong> If the Oracle server stops, all thirteen backends stop with it. The database is on it too. The way back is a new server and last night's backup, so up to a day of changes could be lost. The free allowance is fully used, so there is no room for a second server.</li>
   </ol>
 </section>
 
@@ -747,7 +747,7 @@ msgs.forEach(([a, b, y, label, kind]) => {
 // pattern cards
 const CARDS = [
   { n: "One front door", w: "api-gateway → every service", g: "Token checks and CORS live in one place. Services trust X-User-Id because the gateway always strips the client's copy first, and they still re-check the token.", c: "An extra network hop on every call. On Render it can mean two cold starts in a row: the gateway wakes, then the service." },
-  { n: "Schema per service, one database", w: "saryom-db · Neon", g: "Real data isolation (each role can only touch its own schema) for the price of one free database.", c: "Services share CPU and connections, so one slow query slows everyone. That is why every pool is capped at three." },
+  { n: "Schema per service, one database", w: "saryom-db · Postgres on the Oracle server", g: "Each service owns its tables and migrations, for the price of one database.", c: "Services share CPU and connections, so one slow query slows everyone. That is why every pool is capped at three." },
   { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 45 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is down.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
   { n: "A contract repo, not a shared library", w: "saryom-kafka/asyncapi.yaml", g: "No shared JAR to version and publish; each repo builds and deploys by itself.", c: "Each service has its own copy of the event records, so drift is caught by tests and review, not by the compiler." },
   { n: "Publish after commit, without an outbox", w: "StreamBridgeEventPublisher (all publishers except listing-service)", g: "Simple and easy to read. A failed send is logged, and the user's action still succeeds.", c: "If the broker is down at that moment the event is gone. A transactional outbox trades a table and a relay for guaranteed delivery." },
