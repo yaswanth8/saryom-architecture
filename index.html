@@ -353,7 +353,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <tr><td>11 schemas</td><td>Neon Postgres 18, us-east-2</td><td>Connection limits on a shared database, so each service caps Hikari at 3 connections.</td></tr>
         <tr><td>jobs schema</td><td>Supabase Postgres</td><td>Pauses after about a week of no activity. A GitHub Action in job-service reads one public endpoint every day at 11:17 UTC to keep it awake.</td></tr>
         <tr><td>Event broker</td><td>RabbitMQ, on the same server</td><td>Free hosted Kafka is rare, so production uses RabbitMQ through the same Spring Cloud Stream code; only the profile changes.</td></tr>
-        <tr><td>Monitoring</td><td>Grafana Cloud free (Mimir, Tempo, Loki)</td><td>10k metric series, 50 GB logs and 50 GB traces a month, 14 days' retention. Fixed latency buckets keep Saryom near 2k series, and telemetry is pushed so it never wakes a sleeping service.</td></tr>
+        <tr><td>Monitoring</td><td>Grafana Cloud free (Mimir, Tempo, Loki)</td><td>10k metric series, 50 GB logs and 50 GB traces a month, 14 days' retention. Fixed latency buckets keep Saryom near 2k series, and telemetry is pushed, so no monitoring port is open.</td></tr>
         <tr><td>Uptime check</td><td>GitHub Actions, saryom-api-gateway</td><td>Daily at 11:20 UTC (5:20 AM Central): every backend through <code>api.saryom.com</code>, the website and four public API routes. Only daily, because the API calls wake the Neon database, which has a monthly allowance.</td></tr>
         <tr><td>Sign-in, photos, email, push</td><td>Firebase Auth, Cloudinary, Brevo, FCM</td><td>Each channel is optional: with no credentials, the service logs instead of failing to start.</td></tr>
       </tbody>
@@ -366,7 +366,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     </div>
     <div class="card">
       <h3>Deploys</h3>
-      <p>Each repo has a <code>render.yaml</code> blueprint with <code>autoDeploy: true</code>, which ships that one service's Render copy on a merge to <code>main</code>. The live server is updated with <code>deploy.sh</code>, one named service at a time. Nothing has to deploy together, which is the point of separate repos and the AsyncAPI contract: a consumer must tolerate an older producer, so event changes are additive only.</p>
+      <p>Each repo has a <code>render.yaml</code> blueprint with <code>autoDeploy: true</code>, which ships that one service's Render copy on a merge to <code>main</code>. The live server checks every 5 minutes for merged changes and deploys only the backends that changed. Nothing has to deploy together, which is the point of separate repos and the AsyncAPI contract: a consumer must tolerate an older producer, so event changes are additive only.</p>
     </div>
   </div>
 </section>
@@ -400,7 +400,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <rect class="box" x="796" y="134" width="288" height="50" rx="8"/><text class="t-title" x="940" y="156" text-anchor="middle" style="font-size:13px">Dashboard "Saryom services"</text><text class="t-sub" x="940" y="174" text-anchor="middle">rate, errors, latency, heap, pool, slow traces</text>
         <rect class="box" x="796" y="200" width="288" height="50" rx="8"/><text class="t-title" x="940" y="222" text-anchor="middle" style="font-size:13px">6 alert rules · namespace saryom</text><text class="t-sub" x="940" y="240" text-anchor="middle">Alertmanager → email</text>
         <text class="t-mono" x="940" y="272" text-anchor="middle">10k series · 50 GB logs · 50 GB traces · 14 days</text>
-        <rect class="box" x="210" y="214" width="460" height="56" rx="10"/><text class="t-title" x="440" y="238" text-anchor="middle" style="font-size:13.5px">GitHub Actions uptime.yml · daily 11:20 UTC</text><text class="t-sub" x="440" y="258" text-anchor="middle">wakes all 12, checks /actuator/health + 3 public routes, records cold-start times</text>
+        <rect class="box" x="210" y="214" width="460" height="56" rx="10"/><text class="t-title" x="440" y="238" text-anchor="middle" style="font-size:13.5px">GitHub Actions uptime.yml · daily 11:20 UTC</text><text class="t-sub" x="440" y="258" text-anchor="middle">checks all 13 backends, the website and 4 public routes</text>
         <path d="M440,214 V196 H570 V106" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#oh)"/>
         <text class="t-lbl" x="586" y="196">failed run emails you</text>
       </svg>
@@ -440,7 +440,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <h2>Worth a look</h2>
   </div>
   <ol class="notes">
-    <li><strong>Merging does not update the server.</strong> A merge to <code>main</code> ships the website and the Render copies. The live backends change when <code>deploy.sh</code> runs on the server, which builds and restarts only the named ones.</li>
+    <li><strong>A failed deploy is quiet.</strong> When a merged version does not build or start, the server keeps the version before it and writes <code>FAILED</code> to its log. Nothing sends an email about it yet.</li>
     <li><strong>Some events can still be lost.</strong> listing-service writes its events to a transactional outbox, so a sale or a price drop survives a broker outage. The other services publish straight after the database write, and if the broker is unreachable the event is logged and dropped. For notifications that is acceptable; chat and user are the next candidates for an outbox.</li>
     <li><strong>One server runs everything.</strong> If the Oracle server stops, all thirteen backends stop with it. The way back is two settings on the website that point it at the Render copies again. The free allowance is fully used, so there is no room for a second server.</li>
   </ol>
