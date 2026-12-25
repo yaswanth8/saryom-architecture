@@ -246,7 +246,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <!-- broker -->
         <g class="node" data-id="broker" tabindex="0" role="button" aria-label="Event broker">
           <rect class="box" x="18" y="520" width="1620" height="48" rx="10"/>
-          <text class="t-title" x="828" y="542" text-anchor="middle" style="font-size:14px">Event broker · CloudAMQP RabbitMQ in production · Redpanda (Kafka API) on your laptop</text>
+          <text class="t-title" x="828" y="542" text-anchor="middle" style="font-size:14px">Event broker · RabbitMQ in production · Redpanda (Kafka API) on your laptop</text>
           <text class="t-sub" x="828" y="559" text-anchor="middle">45 topics, contract in saryom-kafka/asyncapi.yaml · see section 02</text>
         </g>
         <g id="evlines"></g>
@@ -314,7 +314,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <g id="seq"></g>
       </svg>
     </div>
-    <figcaption>Steps 1 to 5 happen while the buyer waits. Steps 6 to 9 happen afterwards, asynchronously: if notification-service is asleep on Render, the offer still succeeds and the push arrives when it wakes.</figcaption>
+    <figcaption>Steps 1 to 5 happen while the buyer waits. Steps 6 to 9 happen afterwards, asynchronously: if notification-service is down, the offer still succeeds and the push arrives when it is back.</figcaption>
   </figure>
   <ol class="seq-steps">
     <li>The browser sends <code>POST /api/chats/{threadId}/offers</code> with the Firebase ID token it got at sign-in.</li>
@@ -348,13 +348,13 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <table class="host">
       <thead><tr><th>Piece</th><th>Runs on</th><th>Free-tier limit, and how the code answers it</th></tr></thead>
       <tbody>
-        <tr><td>13 backends</td><td>Render web services (Docker), Oregon</td><td>512 MB and a tenth of a CPU, asleep after 15 idle minutes. A plain Spring Boot start took 3 to 4 minutes. A Java 25 AOT start-up cache, the serial GC and C1-only compilation bring it under a minute; a cold request still waits 35 to 65 seconds.</td></tr>
+        <tr><td>13 backends</td><td>One Oracle Cloud Always Free server (Arm, 1 CPU, 10 GB), Docker Compose</td><td>Always awake, so there are no cold starts. Caddy handles HTTPS for <code>api.saryom.com</code>, and only its two ports are open. Together the backends use about 4.5 GB. The older Render copies stay asleep as a fallback.</td></tr>
         <tr><td>saryom-web</td><td>Render static site</td><td>Hashed assets cached for a year, <code>index.html</code> never cached so a deploy can't leave the page pointing at deleted CSS. Firebase's auth helper is rewritten onto the same domain so Safari can finish sign-in.</td></tr>
         <tr><td>11 schemas</td><td>Neon Postgres 18, us-east-2</td><td>Connection limits on a shared database, so each service caps Hikari at 3 connections.</td></tr>
         <tr><td>jobs schema</td><td>Supabase Postgres</td><td>Pauses after about a week of no activity. A GitHub Action in job-service reads one public endpoint every day at 11:17 UTC to keep it awake.</td></tr>
-        <tr><td>Event broker</td><td>CloudAMQP (RabbitMQ)</td><td>Free hosted Kafka is rare, so production uses RabbitMQ through the same Spring Cloud Stream code; only the profile changes.</td></tr>
+        <tr><td>Event broker</td><td>RabbitMQ, on the same server</td><td>Free hosted Kafka is rare, so production uses RabbitMQ through the same Spring Cloud Stream code; only the profile changes.</td></tr>
         <tr><td>Monitoring</td><td>Grafana Cloud free (Mimir, Tempo, Loki)</td><td>10k metric series, 50 GB logs and 50 GB traces a month, 14 days' retention. Fixed latency buckets keep Saryom near 2k series, and telemetry is pushed so it never wakes a sleeping service.</td></tr>
-        <tr><td>Uptime check</td><td>GitHub Actions, saryom-api-gateway</td><td>Daily at 11:20 UTC (5:20 AM Central), not hourly: each run keeps the services awake for about 3 instance hours, and hourly checks would use up Render's 750 free hours.</td></tr>
+        <tr><td>Uptime check</td><td>GitHub Actions, saryom-api-gateway</td><td>Daily at 11:20 UTC (5:20 AM Central): every backend through <code>api.saryom.com</code>, the website and four public API routes. Only daily, because the API calls wake the Neon database, which has a monthly allowance.</td></tr>
         <tr><td>Sign-in, photos, email, push</td><td>Firebase Auth, Cloudinary, Brevo, FCM</td><td>Each channel is optional: with no credentials, the service logs instead of failing to start.</td></tr>
       </tbody>
     </table>
@@ -366,7 +366,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     </div>
     <div class="card">
       <h3>Deploys</h3>
-      <p>Each repo has a <code>render.yaml</code> blueprint with <code>autoDeploy: true</code>, so merging to <code>main</code> ships that one service. Nothing deploys together, which is the point of separate repos and the AsyncAPI contract: a consumer must tolerate an older producer, so event changes are additive only.</p>
+      <p>Each repo has a <code>render.yaml</code> blueprint with <code>autoDeploy: true</code>, which ships that one service's Render copy on a merge to <code>main</code>. The live server is updated with <code>deploy.sh</code>, one named service at a time. Nothing has to deploy together, which is the point of separate repos and the AsyncAPI contract: a consumer must tolerate an older producer, so event changes are additive only.</p>
     </div>
   </div>
 </section>
@@ -375,7 +375,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <div class="sec-head">
     <span class="eyebrow">06 · Observability · live since 21 Nov</span>
     <h2>Every request, traced into Grafana Cloud for free</h2>
-    <p>All thirteen Spring services now send metrics, traces and logs with OpenTelemetry to Grafana Cloud's free tier. One Render environment group switches it on everywhere. Full write-up: <code>docs/observability.md</code> in saryom-api-gateway.</p>
+    <p>All thirteen Spring services now send metrics, traces and logs with OpenTelemetry to Grafana Cloud's free tier. One shared settings file switches it on everywhere. Full write-up: <code>docs/observability.md</code> in saryom-api-gateway.</p>
   </div>
   <figure>
     <div class="scroller">
@@ -405,14 +405,14 @@ footer { color: var(--muted); font-size: 0.85rem; }
         <text class="t-lbl" x="586" y="196">failed run emails you</text>
       </svg>
     </div>
-    <figcaption>Services push only while they are awake. Nothing scrapes them, so monitoring never wakes a sleeping Render instance or spends free instance hours.</figcaption>
+    <figcaption>Services push. Nothing scrapes them, so no monitoring port has to be open to the internet.</figcaption>
   </figure>
   <div class="obs-box">
     <div class="obs-grid">
       <div><b>Metrics → Mimir</b><span>Micrometer pushes once a minute: request rate, 5xx rate, latency, JVM heap and CPU, Hikari pool, log-line counts. Latency uses fixed buckets from 50 ms to 60 s instead of ~70 defaults, which keeps the whole system near 2k of the 10k free series. The 30 s and 60 s buckets exist because a cold start takes 35 to 75 s.</span></div>
       <div><b>Traces → Tempo</b><span>Micrometer Tracing on the OpenTelemetry bridge. The gateway's <code>X-Request-Id</code>, returned to the browser, is stored as <code>request.id</code>, so an id from a bug report finds the whole request: <code>{ span.request.id = "…" }</code>. Health checks and Spring Security filter spans are left out to save the allowance.</span></div>
-      <div><b>Logs → Loki</b><span>An OpenTelemetry Logback appender ships every line with its trace and span id, so you can jump from a slow span to its logs. Render's own log view still gets the same lines on stdout.</span></div>
-      <div><b>Switching it on</b><span>Off unless <code>OTLP_ENABLED=true</code>. The Render env group <code>saryom-observability</code> holds <code>OTLP_ENABLED</code>, <code>OTLP_ENDPOINT</code>, <code>OTLP_AUTH_HEADER</code> and <code>DEPLOY_ENV</code>, linked to all thirteen services. Locally, <code>docker compose --profile observability up</code> in saryom-db runs the same stack in one <code>grafana/otel-lgtm</code> container.</span></div>
+      <div><b>Logs → Loki</b><span>An OpenTelemetry Logback appender ships every line with its trace and span id, so you can jump from a slow span to its logs. The same lines still go to stdout, where Docker keeps them.</span></div>
+      <div><b>Switching it on</b><span>Off unless <code>OTLP_ENABLED=true</code>. The server's shared settings file holds <code>OTLP_ENABLED</code>, <code>OTLP_ENDPOINT</code>, <code>OTLP_AUTH_HEADER</code> and <code>DEPLOY_ENV</code>, read by all thirteen services. Locally, <code>docker compose --profile observability up</code> in saryom-db runs the same stack in one <code>grafana/otel-lgtm</code> container.</span></div>
     </div>
   </div>
   <div class="tablewrap">
@@ -440,13 +440,13 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <h2>Worth a look</h2>
   </div>
   <ol class="notes">
-    <li><strong>Blueprints are documentation, not automation.</strong> Each <code>render.yaml</code> describes the live settings, but no Blueprint is attached in Render, so a change in the file has to be repeated in the dashboard.</li>
+    <li><strong>Merging does not update the server.</strong> A merge to <code>main</code> ships the website and the Render copies. The live backends change when <code>deploy.sh</code> runs on the server, which builds and restarts only the named ones.</li>
     <li><strong>Some events can still be lost.</strong> listing-service writes its events to a transactional outbox, so a sale or a price drop survives a broker outage. The other services publish straight after the database write, and if the broker is unreachable the event is logged and dropped. For notifications that is acceptable; chat and user are the next candidates for an outbox.</li>
-    <li><strong>Thirteen services on 750 free hours.</strong> Render's free tier gives 750 instance hours a month across the workspace. Thirteen sleepy services fit only because most sleep most of the time. A busy month would need a paid instance or fewer, merged services.</li>
+    <li><strong>One server runs everything.</strong> If the Oracle server stops, all thirteen backends stop with it. The way back is two settings on the website that point it at the Render copies again. The free allowance is fully used, so there is no room for a second server.</li>
   </ol>
 </section>
 
-<footer>Built from the Saryom repositories, last updated 22 December 2026: READMEs, <code>application.yml</code> bindings, <code>render.yaml</code> blueprints, CI workflows and <code>asyncapi.yaml</code>.</footer>
+<footer>Built from the Saryom repositories, last updated 25 December 2026: READMEs, <code>application.yml</code> bindings, <code>render.yaml</code> blueprints, CI workflows and <code>asyncapi.yaml</code>.</footer>
 </div>
 
 <script>
@@ -560,7 +560,7 @@ const DETAIL = {
       "Import tokens let the job-search skill send a tracker file into Saryom."],
     kv: [["Keep-alive", "Daily GitHub Action so Supabase doesn't pause"]],
     idea: "Security enforced by the database survives bugs in the service. The trade-off is that RLS filters rows, not columns, so hiding recruiter phone numbers from anonymous visitors still has to happen in the API." },
-  broker: { title: "Event broker", meta: "CloudAMQP RabbitMQ in production · Redpanda (Kafka API) locally",
+  broker: { title: "Event broker", meta: "RabbitMQ in production · Redpanda (Kafka API) locally",
     does: ["Carries 45 topics. The contract is saryom-kafka/asyncapi.yaml; each service keeps its own copy of the event records.",
       "Every event has a producer-generated eventId and occurredAt, which is what makes idempotency and out-of-order handling possible.",
       "saryom-kafka also has plain-Java producer and consumer demos that show what Spring Cloud Stream does under the hood."],
@@ -748,7 +748,7 @@ msgs.forEach(([a, b, y, label, kind]) => {
 const CARDS = [
   { n: "One front door", w: "api-gateway → every service", g: "Token checks and CORS live in one place. Services trust X-User-Id because the gateway always strips the client's copy first, and they still re-check the token.", c: "An extra network hop on every call. On Render it can mean two cold starts in a row: the gateway wakes, then the service." },
   { n: "Schema per service, one database", w: "saryom-db · Neon", g: "Real data isolation (each role can only touch its own schema) for the price of one free database.", c: "Services share CPU and connections, so one slow query slows everyone. That is why every pool is capped at three." },
-  { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 45 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is asleep.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
+  { n: "Events instead of service-to-service calls", w: "Spring Cloud Stream · 45 topics", g: "Services stay up and deployable alone. A sale works even if notification-service is down.", c: "Eventual consistency: the sales count updates a moment later. And a broken flow is harder to follow, which is the case for tracing." },
   { n: "A contract repo, not a shared library", w: "saryom-kafka/asyncapi.yaml", g: "No shared JAR to version and publish; each repo builds and deploys by itself.", c: "Each service has its own copy of the event records, so drift is caught by tests and review, not by the compiler." },
   { n: "Publish after commit, without an outbox", w: "StreamBridgeEventPublisher (all publishers except listing-service)", g: "Simple and easy to read. A failed send is logged, and the user's action still succeeds.", c: "If the broker is down at that moment the event is gone. A transactional outbox trades a table and a relay for guaranteed delivery." },
   { n: "Idempotent consumers", w: "processed_event in notification-service", g: "Brokers deliver at least once. Recording eventId makes a redelivery harmless, so nobody gets two pushes.", c: "One extra write per event, and a table that grows until you prune it." },
@@ -757,7 +757,7 @@ const CARDS = [
   { n: "Rules the database enforces", w: "job-service RLS · provider-service unique reviews", g: "A bug in Java can't leak someone's applications or post two reviews for one booking.", c: "Logic split between Java and SQL, and tests that need real Postgres (Testcontainers) instead of H2." },
   { n: "Entities that own their state", w: "Loan, Meetup, offers", g: "Lifecycle transitions live on the entity, so an invalid move can't be made from a controller.", c: "Richer entities are harder to map and to serialize; the API needs its own DTOs." },
   { n: "Sealed types and exhaustive switches", w: "PlatformEvent, MessageContent", g: "Java 25 makes the compiler list every case. A new event type won't build until every dispatcher handles it.", c: "Every new subtype touches every switch, which is the point, but it makes adding types noisier." },
-  { n: "Push telemetry, don't scrape it", w: "OpenTelemetry → Grafana Cloud", g: "A sleeping Render service is never woken by monitoring, and nothing has to be hosted. One env group turns it on everywhere.", c: "A sleeping service sends nothing, so silence looks like health. That's why alerts ignore missing data and a separate daily job checks the services are reachable." },
+  { n: "Push telemetry, don't scrape it", w: "OpenTelemetry → Grafana Cloud", g: "No monitoring port is open to the internet, and nothing has to be hosted. One settings file turns it on everywhere.", c: "A stopped service sends nothing, so silence looks like health. That's why alerts ignore missing data and a separate daily job checks the services are reachable." },
   { n: "Built for a tenth of a CPU", w: "Dockerfile + docker/train.sh", g: "A recorded AOT start-up cache cut cold start from 3 to 4 minutes to under one. CI checks it under the same limits.", c: "The cache only works with the exact JVM flags it was recorded with, so tuning memory means re-training." },
 ];
 document.getElementById("cards").innerHTML = CARDS.map(c => `
